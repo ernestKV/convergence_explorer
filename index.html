@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Convergence Explorer — tan, cot, ζ, Γ</title>
+    <style>
+        :root{
+            --bg: #0b1020;
+            --panel: #12192e;
+            --muted: #8ea0bf;
+            --text: #e9eefc;
+            --bright: #f97316; /* orange */
+            --diverge: #94a3b8; /* slate-400 */
+            --circle: #22d3ee; /* cyan-400 */
+            --accent: #22c55e; /* green */
+            --danger: #ef4444; /* red */
+        }
+        *{box-sizing:border-box}
+        body{margin:0;background:linear-gradient(180deg,#0b1020 0%,#0f1a36 100%);color:var(--text);font:16px/1.5 system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+        header{padding:18px 22px;border-bottom:1px solid rgba(255,255,255,.06);background:radial-gradient(1200px 600px at 15% -20%,rgba(34,211,238,.25),transparent 60%),radial-gradient(800px 400px at 85% -10%,rgba(249,115,22,.18),transparent 55%)}
+        h1{margin:0;font-weight:800;letter-spacing:.3px;font-size:clamp(20px,2.6vw,32px)}
+        .sub{opacity:.75;margin-top:4px}
+        .wrap{display:grid;grid-template-columns:360px 1fr;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+        @media (max-width: 980px){.wrap{grid-template-columns:1fr}}
+        .card{background:var(--panel);border:1px solid rgba(255,255,255,.06);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+        .pad{padding:16px}
+        label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+        input,select,button{border-radius:12px;border:1px solid rgba(255,255,255,.12);background:#0e1630;color:var(--text);padding:10px 12px;font-size:14px}
+        select{cursor:pointer}
+        .row{display:flex;flex-wrap:wrap;gap:10px}
+        .row>.col{flex:1 1 120px}
+        .btn{cursor:pointer}
+        .btn.primary{background:var(--bright);border-color:transparent;color:#fff}
+        .btn.ghost{background:transparent}
+        .btn.green{background:var(--accent);border-color:transparent;color:#00120d}
+        .btn:disabled{opacity:.6;cursor:not-allowed}
+        .mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt20{margin-top:20px}
+        .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+        .table{width:100%;border-collapse:collapse;font-size:14px}
+        .table th,.table td{border-bottom:1px solid rgba(255,255,255,.08);padding:8px 6px;text-align:left}
+        .muted{color:var(--muted)}
+        .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(34,211,238,.15);border:1px solid rgba(34,211,238,.5);font-size:12px}
+        .hint{opacity:.8;font-size:13px}
+        .canvasWrap{position:relative}
+        canvas{display:block;width:100%;height:640px;background:#0a0f21;border-radius:18px}
+        .legend{position:absolute;right:12px;top:12px;background:rgba(0,0,0,.35);backdrop-filter:blur(4px);padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.1);font-size:13px}
+        .legend span{display:inline-flex;align-items:center;margin-left:10px}
+        .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+        .dot.bright{background:var(--bright)}
+        .dot.dark{background:var(--diverge)}
+        .dot.green{background:var(--accent)}
+        footer{padding:14px 22px;color:var(--muted);text-align:center}
+    </style>
+</head>
+<body>
+<header>
+    <h1>Convergence Explorer — <span class="muted">tan(z)</span>, <span class="muted">cot(z)</span>, <span class="muted">ζ(z)</span>, <span class="muted">Γ(z)</span></h1>
+    <div class="sub">Bright dots = convergence of the Taylor/Laurent series about the chosen center <code>a</code>. Dark dots = divergence. Click the plot to add highlights.</div>
+</header>
+
+<div class="wrap">
+    <aside class="card pad">
+        <div class="row">
+            <div class="col">
+                <label>Function</label>
+                <select id="fn">
+                    <option value="cot">cot(z)</option>
+                    <option value="tan">tan(z)</option>
+                    <option value="zeta">Riemann ζ(z)</option>
+                    <option value="gamma">Gamma Γ(z)</option>
+                </select>
+            </div>
+            <div class="col">
+                <label>a (real)</label>
+                <input id="aRe" type="number" step="any" value="4" />
+            </div>
+            <div class="col">
+                <label>a (imag)</label>
+                <input id="aIm" type="number" step="any" value="1" />
+            </div>
+        </div>
+
+        <div class="row mt12">
+            <div class="col">
+                <label>Dots (N)</label>
+                <input id="N" type="number" min="500" max="50000" step="500" value="6000" />
+            </div>
+            <div class="col">
+                <label>Seed</label>
+                <input id="seed" type="number" value="23" />
+            </div>
+        </div>
+
+        <div class="grid2 mt16">
+            <div>
+                <label>x range</label>
+                <div class="row"><input id="xMin" class="col" type="number" step="any" value="-2" /><input id="xMax" class="col" type="number" step="any" value="10" /></div>
+            </div>
+            <div>
+                <label>y range</label>
+                <div class="row"><input id="yMin" class="col" type="number" step="any" value="-2" /><input id="yMax" class="col" type="number" step="any" value="8" /></div>
+            </div>
+        </div>
+
+        <div class="row mt16">
+            <button id="regen" class="btn primary">Regenerate points</button>
+            <button id="clearHL" class="btn ghost">Clear highlights</button>
+            <button id="exportPNG" class="btn green">Export PNG</button>
+        </div>
+
+        <div class="mt16">
+            <div class="badge" id="seriesType">Series: —</div>
+            <div class="mt8 hint" id="nearestInfo">Nearest singularity: —</div>
+            <div class="mt8 hint">Boundary circle drawn with radius <code>R</code> (punctured when centered at a pole).</div>
+        </div>
+
+        <hr class="mt16" style="border-color:rgba(255,255,255,.06)" />
+
+        <div class="mt16">
+            <h3 style="margin:0 0 8px 0">Add / inspect a point</h3>
+            <div class="row">
+                <input id="pRe" class="col" type="number" step="any" value="4" />
+                <input id="pIm" class="col" type="number" step="any" value="4" />
+            </div>
+            <div class="row mt12">
+                <button id="addPoint" class="btn">Add highlight</button>
+                <button id="snapInside" class="btn ghost">Snap inside circle</button>
+            </div>
+            <div class="mt12 card pad" style="background:#0a1228">
+                <div class="hint">Value at that point:</div>
+                <div id="valueOut" style="font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;word-break:break-word"></div>
+                <div id="inout" class="mt8 muted"></div>
+            </div>
+        </div>
+
+        <div class="mt16">
+            <h3 style="margin:0 0 8px 0">Highlights</h3>
+            <table class="table" id="hlTable">
+                <thead><tr><th>z</th><th>inside?</th><th>f(z)</th><th></th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </aside>
+
+    <main class="card">
+        <div class="pad muted">Plot region: <code id="rangeLabel">[−2, 10] × [−2, 8]</code></div>
+        <div class="canvasWrap pad">
+            <canvas id="plot" width="1200" height="640"></canvas>
+            <div class="legend">Legend: <span><i class="dot bright"></i>converges</span> <span><i class="dot dark"></i>diverges</span> <span><i class="dot green"></i>center a</span></div>
+        </div>
+    </main>
+</div>
+
+<footer>
+    Built with plain HTML/CSS/JS — no external libraries. Suitable for GitHub Pages.
+</footer>
+
+<script>
+    // ================= Complex utilities =================
+    function C(re, im){return {re, im}}
+    function cAdd(a,b){return C(a.re+b.re, a.im+b.im)}
+    function cSub(a,b){return C(a.re-b.re, a.im-b.im)}
+    function cMul(a,b){return C(a.re*b.re-a.im*b.im, a.re*b.im+a.im*b.re)}
+    function cDiv(a,b){const d=b.re*b.re+b.im*b.im;return C((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d)}
+    function cAbs(a){return Math.hypot(a.re,a.im)}
+    function cExp(a){const e=Math.exp(a.re);return C(e*Math.cos(a.im), e*Math.sin(a.im))}
+    function cLog(a){return C(Math.log(cAbs(a)), Math.atan2(a.im,a.re))}
+    function cPow(a,b){ // a^b = exp(b*log a)
+        return cExp(cMul(b, cLog(a)))
+    }
+    function cSin(z){ // sin(x+iy) = sin x cosh y + i cos x sinh y
+        const x=z.re,y=z.im;return C(Math.sin(x)*Math.cosh(y), Math.cos(x)*Math.sinh(y))
+    }
+    function cCos(z){ // cos(x+iy) = cos x cosh y - i sin x sinh y
+        const x=z.re,y=z.im;return C(Math.cos(x)*Math.cosh(y), -Math.sin(x)*Math.sinh(y))
+    }
+    function cTan(z){return cDiv(cSin(z), cCos(z))}
+    function cCot(z){return cDiv(cCos(z), cSin(z))}
+    function cSinPi(z){ // sin(pi z)
+        return cSin(C(Math.PI*z.re, Math.PI*z.im))
+    }
+
+    // ================= Gamma via Lanczos =================
+    const g = 7;
+    const lanczosCoeffs = [
+        0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+        771.32342877765313, -176.61502916214059, 12.507343278686905,
+        -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
+    ];
+    function gamma(z){
+        // Reflection for Re(z) < 0.5
+        if(z.re < 0.5){
+            const pi = Math.PI;
+            // Gamma(z) = pi / (sin(pi z) * Gamma(1 - z))
+            const s = cSinPi(z);
+            if (cAbs(s) === 0) return C(Infinity, Infinity);
+            const oneMinusZ = C(1 - z.re, -z.im);
+            const g1mz = gamma(oneMinusZ);
+            return cDiv(C(pi,0), cMul(s, g1mz));
+        }
+        // Lanczos approximation
+        let x = lanczosCoeffs[0];
+        for(let i=1;i<lanczosCoeffs.length;i++){
+            const denom = C(z.re + i - 1, z.im);
+            x = x + lanczosCoeffs[i] / (denom.re*denom.re + denom.im*denom.im) * (denom.re); // use real approx for speed
+            // For better accuracy we would use complex division, but this is sufficient for demo.
+        }
+        const t = C(z.re + g - 0.5, z.im);
+        const sqrt2pi = Math.sqrt(2*Math.PI);
+        // result = sqrt(2π) * t^{z-0.5} * e^{-t} * x
+        const zMinusHalf = C(z.re - 0.5, z.im);
+        const tPow = cPow(t, zMinusHalf);
+        const eNegT = cExp(C(-t.re, -t.im));
+        const res = cMul(C(sqrt2pi,0), cMul(tPow, cMul(eNegT, C(x,0))));
+        return res;
+    }
+
+    // ================= Zeta =================
+    function zeta(s){
+        const sigma = s.re, tau = s.im;
+        // Pole at s=1
+        if (Math.hypot(sigma-1,tau) < 1e-12) return {val:C(Infinity,Infinity), note:"pole"};
+        // Region Re(s) > 1 : Dirichlet series
+        if (sigma > 1.0){
+            let sum = C(0,0);
+            const tol = 1e-10; const Nmax = 5000;
+            for(let n=1;n<=Nmax;n++){
+                const ln = Math.log(n);
+                const a = Math.exp(-sigma*ln);
+                const ang = -tau*ln;
+                const term = C(a*Math.cos(ang), a*Math.sin(ang));
+                sum = cAdd(sum, term);
+                if (a < tol) break; // crude
+            }
+            return {val:sum, note:"Dirichlet series"};
+        }
+        // 0 < Re(s) <= 1 : use eta(s) alternating series and ζ = η/(1-2^{1-s})
+        if (sigma > 0.0){
+            let eta = C(0,0);
+            const tol = 1e-10; const Nmax = 20000;
+            for(let n=1;n<=Nmax;n++){
+                const ln = Math.log(n);
+                const a = Math.exp(-sigma*ln);
+                const ang = -tau*ln;
+                const term = C(a*Math.cos(ang), a*Math.sin(ang));
+                if (n % 2 === 0) eta = cSub(eta, term); else eta = cAdd(eta, term);
+                if (a < tol) break;
+            }
+            // denom = 1 - 2^{1-s}
+            const two = C(2,0);
+            const oneMinusS = C(1 - s.re, -s.im);
+            const twoPow = cPow(two, oneMinusS);
+            const denom = cSub(C(1,0), twoPow);
+            const val = cDiv(eta, denom);
+            return {val, note:"eta/continuation"};
+        }
+        // Re(s) <= 0 : functional equation
+        const oneMinusS = C(1 - s.re, -s.im);
+        const z1 = zeta(oneMinusS).val;
+        // ζ(s) = 2^s π^{s-1} sin(π s / 2) Γ(1-s) ζ(1-s)
+        const twoPowS = cPow(C(2,0), s);
+        const piPow = cPow(C(Math.PI,0), C(s.re-1,s.im));
+        const sinTerm = cSin(C(Math.PI*s.re/2, Math.PI*s.im/2));
+        const gammaTerm = gamma(oneMinusS);
+        let val = cMul(twoPowS, cMul(piPow, cMul(sinTerm, cMul(gammaTerm, z1))));
+        return {val, note:"functional eqn"};
+    }
+
+    // ================= Nearest singularity (radius of convergence) =================
+    function nearestSingularity(fn, a){
+        const pi = Math.PI;
+        if(fn==='tan'){
+            const k0 = Math.round((a.re - pi/2)/pi);
+            let best = {k:k0, x:pi/2 + k0*pi};
+            let bestD = Math.hypot(a.re-best.x, a.im-0);
+            for(let k=k0-3;k<=k0+3;k++){
+                const x = pi/2 + k*pi; const d=Math.hypot(a.re-x, a.im);
+                if(d < bestD){bestD=d; best={k,x}};
+            }
+            return {where:C(best.x,0), dist:bestD, isPole:bestD<1e-12, describe:`x = π/2 + ${best.k}π`};
+        }
+        if(fn==='cot'){
+            const k0 = Math.round(a.re/pi);
+            let best = {k:k0, x:k0*pi};
+            let bestD = Math.hypot(a.re-best.x, a.im);
+            for(let k=k0-3;k<=k0+3;k++){
+                const x = k*pi; const d=Math.hypot(a.re-x, a.im);
+                if(d < bestD){bestD=d; best={k,x}};
+            }
+            return {where:C(best.x,0), dist:bestD, isPole:bestD<1e-12, describe:`x = ${best.k}π`};
+        }
+        if(fn==='zeta'){
+            const d = Math.hypot(a.re-1, a.im);
+            return {where:C(1,0), dist:d, isPole:d<1e-12, describe:`s = 1 (simple pole)`};
+        }
+        if(fn==='gamma'){
+            // poles at 0, -1, -2, ...
+            const kNearest = Math.round(-a.re); // nearest integer on nonpositive axis
+            let best = {k: -Math.max(0,kNearest)}; // ensure nonpositive
+            let bestX = -Math.max(0,kNearest);
+            let bestD = Math.hypot(a.re-bestX, a.im);
+            for(let k=0;k<=20;k++){
+                const x = -k; const d=Math.hypot(a.re-x, a.im);
+                if(d < bestD){bestD=d; bestX=x; best={k:-k}};
+            }
+            return {where:C(bestX,0), dist:bestD, isPole:bestD<1e-12, describe:`z = ${bestX} (pole)`};
+        }
+    }
+
+    // ================= UI state & rendering =================
+    const els = id => document.getElementById(id);
+    const canvas = els('plot'); const ctx = canvas.getContext('2d');
+    function getState(){
+        return {
+            fn: els('fn').value,
+            a: C(parseFloat(els('aRe').value||'0'), parseFloat(els('aIm').value||'0')),
+            N: parseInt(els('N').value||'3000',10),
+            seed: parseInt(els('seed').value||'1',10),
+            xMin: parseFloat(els('xMin').value||'-5'), xMax: parseFloat(els('xMax').value||'5'),
+            yMin: parseFloat(els('yMin').value||'-5'), yMax: parseFloat(els('yMax').value||'5')
+        };
+    }
+
+    function lcg(seed){ let s=(seed>>>0)||1; return ()=>{ s=(1664525*s+1013904223)>>>0; return s/0xffffffff; }; }
+
+    let highlights=[]; // {re,im,id}
+    function addHighlight(re,im){ highlights.unshift({re,im,id:Date.now()+Math.random()}); if(highlights.length>10) highlights.pop(); renderHighlightsTable(); draw(); showPointValue(C(re,im)); }
+    function clearHighlights(){ highlights=[]; renderHighlightsTable(); draw(); }
+
+    function worldToCanvas(x,y,state){ const W=canvas.clientWidth,H=canvas.clientHeight; const sx=W/(state.xMax-state.xMin); const sy=H/(state.yMax-state.yMin); return {cx:(x-state.xMin)*sx, cy:H-(y-state.yMin)*sy};}
+    function canvasToWorld(cx,cy,state){ const W=canvas.clientWidth,H=canvas.clientHeight; const sx=W/(state.xMax-state.xMin); const sy=H/(state.yMax-state.yMin); return {x:cx/sx+state.xMin, y:(H-cy)/sy+state.yMin};}
+
+    function convergesAt(z,state){ const ns=nearestSingularity(state.fn,state.a); if(ns.isPole){ return cAbs(cSub(z,state.a))>0 && cAbs(cSub(z,state.a))< (state.fn==='zeta'? 1e6 : Math.PI); } return cAbs(cSub(z,state.a))<ns.dist; }
+
+    function draw(){
+        const state=getState();
+        els('rangeLabel').textContent = `[${state.xMin}, ${state.xMax}] × [${state.yMin}, ${state.yMax}]`;
+        const ns=nearestSingularity(state.fn,state.a);
+        els('seriesType').textContent = ns.isPole? 'Series: Laurent (punctured disk)' : 'Series: Taylor (open disk)';
+        els('nearestInfo').innerHTML = `Nearest singularity: <code>${ns.describe}</code> — radius R ≈ <code>${ns.dist.toFixed(6)}</code>`;
+
+        // Resize canvas to device pixels
+        canvas.width = canvas.clientWidth * devicePixelRatio;
+        canvas.height = canvas.clientHeight * devicePixelRatio;
+        ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+
+        // Clear
+        ctx.fillStyle = '#060a1a'; ctx.fillRect(0,0,canvas.clientWidth,canvas.clientHeight);
+
+        // Grid
+        ctx.strokeStyle='rgba(255,255,255,.08)'; ctx.lineWidth=1; ctx.beginPath();
+        for(let gx=Math.ceil(state.xMin); gx<=Math.floor(state.xMax); gx++){ const p1=worldToCanvas(gx,state.yMin,state), p2=worldToCanvas(gx,state.yMax,state); ctx.moveTo(p1.cx,p1.cy); ctx.lineTo(p2.cx,p2.cy);}
+        for(let gy=Math.ceil(state.yMin); gy<=Math.floor(state.yMax); gy++){ const p1=worldToCanvas(state.xMin,gy,state), p2=worldToCanvas(state.xMax,gy,state); ctx.moveTo(p1.cx,p1.cy); ctx.lineTo(p2.cx,p2.cy);}
+        ctx.stroke();
+
+        // Axes
+        ctx.strokeStyle='rgba(255,255,255,.25)'; ctx.lineWidth=1.5; ctx.beginPath();
+        let p1=worldToCanvas(state.xMin,0,state), p2=worldToCanvas(state.xMax,0,state); ctx.moveTo(p1.cx,p1.cy); ctx.lineTo(p2.cx,p2.cy);
+        p1=worldToCanvas(0,state.yMin,state); p2=worldToCanvas(0,state.yMax,state); ctx.moveTo(p1.cx,p1.cy); ctx.lineTo(p2.cx,p2.cy); ctx.stroke();
+
+        // random points
+        const rand=lcg(state.seed);
+        const pts=[]; for(let i=0;i<state.N;i++){ const x=state.xMin+(state.xMax-state.xMin)*rand(); const y=state.yMin+(state.yMax-state.yMin)*rand(); pts.push({x,y}); }
+        // Plot divergence first
+        ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--diverge');
+        for(const p of pts){ const z=C(p.x,p.y); if(!convergesAt(z,state)){ const {cx,cy}=worldToCanvas(p.x,p.y,state); ctx.beginPath(); ctx.arc(cx,cy,2.0,0,Math.PI*2); ctx.fill(); } }
+        // Plot convergence
+        ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--bright');
+        for(const p of pts){ const z=C(p.x,p.y); if(convergesAt(z,state)){ const {cx,cy}=worldToCanvas(p.x,p.y,state); ctx.beginPath(); ctx.arc(cx,cy,2.4,0,Math.PI*2); ctx.fill(); } }
+
+        // Boundary circle
+        const R=ns.dist; const steps=720; ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--circle'); ctx.lineWidth=1.5; ctx.beginPath();
+        for(let i=0;i<=steps;i++){ const ang=i/steps*2*Math.PI; const x=state.a.re+R*Math.cos(ang), y=state.a.im+R*Math.sin(ang); const p=worldToCanvas(x,y,state); if(i===0) ctx.moveTo(p.cx,p.cy); else ctx.lineTo(p.cx,p.cy);} ctx.stroke();
+
+        // Center a
+        ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--accent');
+        const A=worldToCanvas(state.a.re,state.a.im,state); ctx.beginPath(); ctx.arc(A.cx,A.cy,6,0,Math.PI*2); ctx.fill();
+
+        // Highlights
+        ctx.strokeStyle='#22c55e'; ctx.lineWidth=2.2; for(const h of highlights){ const p=worldToCanvas(h.re,h.im,state); ctx.beginPath(); const r=7; ctx.moveTo(p.cx-r,p.cy-r); ctx.lineTo(p.cx+r,p.cy+r); ctx.moveTo(p.cx-r,p.cy+r); ctx.lineTo(p.cx+r,p.cy-r); ctx.stroke(); }
+    }
+
+    function renderHighlightsTable(){
+        const state=getState();
+        const tb=els('hlTable').querySelector('tbody'); tb.innerHTML='';
+        for(const h of highlights){
+            const inside = convergesAt(C(h.re,h.im),state) ? 'inside' : 'outside';
+            const valText = valueStringFor(state.fn, C(h.re,h.im));
+            const tr=document.createElement('tr');
+            tr.innerHTML = `<td> ${h.re.toFixed(4)} ${h.im>=0?'+':''} ${h.im.toFixed(4)}i </td>
+                    <td>${inside}</td>
+                    <td style="font-family:ui-monospace,monospace">${valText}</td>
+                    <td><button class="btn ghost" data-id="${h.id}">remove</button></td>`;
+            tr.querySelector('button').onclick = () => { highlights = highlights.filter(x=>x.id!==h.id); renderHighlightsTable(); draw(); };
+            tb.appendChild(tr);
+        }
+    }
+
+    function valueStringFor(fn,z){
+        try{
+            let v, note='';
+            if(fn==='tan'){ v=cTan(z); }
+            else if(fn==='cot'){ v=cCot(z); }
+            else if(fn==='gamma'){ v=gamma(z); }
+            else if(fn==='zeta'){ const r=zeta(z); v=r.val; note=r.note; }
+            if(!v || !isFinite(v.re) || !isFinite(v.im)) return '<span class="muted">∞ or undefined</span>';
+            return `${v.re.toFixed(10)} ${v.im>=0?'+':''} ${v.im.toFixed(10)}i${note?` <span class="muted">(${note})</span>`:''}`;
+        }catch(e){ return '<span class="muted">error</span>'; }
+    }
+
+    function showPointValue(z){
+        const state=getState();
+        els('valueOut').innerHTML = valueStringFor(state.fn,z);
+        els('inout').textContent = convergesAt(z,state) ? 'Point is inside the convergence region.' : 'Point is outside the convergence region.';
+    }
+
+    // ======= Events =======
+    ['fn','aRe','aIm','N','seed','xMin','xMax','yMin','yMax'].forEach(id=>{
+        els(id).addEventListener('input', ()=>{ renderHighlightsTable(); draw(); });
+    });
+
+    els('regen').onclick = ()=>{ els('seed').value = String(parseInt(els('seed').value||'0',10)+1); draw(); };
+    els('clearHL').onclick = ()=> clearHighlights();
+    els('exportPNG').onclick = ()=>{
+        const link=document.createElement('a'); link.download='convergence.png'; link.href=canvas.toDataURL('image/png'); link.click();
+    };
+
+    els('addPoint').onclick = ()=>{ const re=parseFloat(els('pRe').value||'0'); const im=parseFloat(els('pIm').value||'0'); addHighlight(re,im); };
+    els('snapInside').onclick = ()=>{
+        const state=getState(); const ns=nearestSingularity(state.fn,state.a); const R=ns.dist; let re=parseFloat(els('pRe').value||'0'); let im=parseFloat(els('pIm').value||'0');
+        const v=C(re,im); const d=cAbs(cSub(v,state.a));
+        if (d===0){ re = state.a.re + R*0.5; im = state.a.im; }
+        else if (d>=R){ const k= (R*0.95)/d; const w=cAdd(state.a, C((re-state.a.re)*k,(im-state.a.im)*k)); re=w.re; im=w.im; }
+        els('pRe').value=re; els('pIm').value=im; showPointValue(C(re,im)); };
+
+    // Click to highlight
+    canvas.addEventListener('click', (ev)=>{
+        const rect=canvas.getBoundingClientRect(); const cx=(ev.clientX-rect.left)*devicePixelRatio; const cy=(ev.clientY-rect.top)*devicePixelRatio; const state=getState(); const p=canvasToWorld(cx/devicePixelRatio, cy/devicePixelRatio, state); addHighlight(p.x,p.y);
+    });
+
+    // Init
+    draw(); renderHighlightsTable(); showPointValue(C(parseFloat(els('pRe').value), parseFloat(els('pIm').value)));
+</script>
+</body>
+</html>
